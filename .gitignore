@@ -1,0 +1,9 @@
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+# Secrets
+*.env
+*.pem
+ansible/inventory.ini
