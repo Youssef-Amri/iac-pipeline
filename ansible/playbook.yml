@@ -1,0 +1,66 @@
+---
+- name: Configurer le serveur web Azure et déployer l'application
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Attendre la fin de l'initialisation (cloud-init)
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+    - name: Mettre à jour le cache APT
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Installer Docker, le SDK Python et UFW
+      ansible.builtin.apt:
+        name: [docker.io, python3-docker, ufw]
+        state: present
+
+    - name: Démarrer et activer Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Pare-feu UFW - autoriser SSH et HTTP
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: ["22", "80"]
+
+    - name: Pare-feu UFW - activer (tout refuser par défaut)
+      community.general.ufw:
+        state: enabled
+        policy: deny
+
+    - name: Télécharger l'image depuis Docker Hub
+      community.docker.docker_image:
+        name: "{{ app_image }}"
+        tag: "{{ app_tag }}"
+        source: pull
+        force_source: true
+
+    - name: Lancer le conteneur de l'application
+      community.docker.docker_container:
+        name: "{{ app_name }}"
+        image: "{{ app_image }}:{{ app_tag }}"
+        state: started
+        recreate: true
+        restart_policy: always
+        published_ports: ["{{ app_port }}:80"]
+
+    - name: Vérifier que l'application répond
+      ansible.builtin.uri:
+        url: "http://localhost:{{ app_port }}/health"
+        return_content: true
+      register: health
+      retries: 5
+      delay: 3
+      until: health.status == 200
+
+    - name: Afficher le résultat
+      ansible.builtin.debug:
+        msg: "Application OK : {{ health.content }}"

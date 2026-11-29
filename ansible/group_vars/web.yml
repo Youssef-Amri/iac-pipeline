@@ -1,0 +1,4 @@
+app_image: "youssefamri8/iac-app"
+app_tag: "latest"
+app_name: "iac-app"
+app_port: 80
