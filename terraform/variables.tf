@@ -17,5 +17,5 @@ variable "admin_user" {
   default = "azureuser"
 }
 variable "public_key_path" {
-  default = "~/.ssh/iac-key.pub"
+  default = "iac-key.pub"
 }
